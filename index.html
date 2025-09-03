@@ -6,57 +6,84 @@
 </head>
 
 <body>
-    <div id="player"></div>
-    <button id="enter" onclick="enterMashup()">Enter the mashup</button>
-
+    <video id="player" width="640" height="360" playsinline>
+        <source src="https://archive.org/download/creed-one-last-breath/Creed%20-%20One%20Last%20Breath.ia.mp4" type="video/mp4" />
+        <p>
+            Your browser doesn't support HTML video.
+        </p>
+    </video>
     <script>
-        var player;
 
-        function enterMashup() {
-            document.getElementById('enter').remove();
+        function getSecondOffsetAndTimeout(minute, second) {
+            var songLength = 3 * 60 + 50;
+            var songOffsetMultiplier = 883;
+            var maxTimeout = 7;
+            var songTimeoutMultiplier = 11;
 
-            var tag = document.createElement('script');
-            tag.src = "https://www.youtube.com/iframe_api";
-            var firstScriptTag = document.getElementsByTagName('script')[0];
-            firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
-        }
+            var offset = (minute * songOffsetMultiplier) % songLength;
+            var timeout = (minute * songTimeoutMultiplier) % maxTimeout;
 
-        function onYouTubeIframeAPIReady() {
-            player = new YT.Player('player', {
-            videoId: 'hwR6teRhmlc',
-            playerVars: {
-                'autoplay': 0,
-                'controls': 0,
-                'disablekb': 1,
-                'fs': 1,
-                'playsinline': 1,
-            },
-            events: {
-                'onReady': onPlayerReady,
-                'onStateChange': onPlayerStateChange
-            }
-            });
-        }
+            var s = 0;
 
-        var videoLength = 0;
+            while (true) {
+                if (s + timeout > second) {
+                    return {
+                        offset: offset + (second - s),
+                        timeout: timeout - (second - s)
+                    };
+                }
+                s += timeout;
+                offset = (offset + songOffsetMultiplier) % songLength;
 
-        function onPlayerReady(event) {
-            videoLength = event.target.getDuration() * 1000;
-            console.log("Video length: " + videoLength);    
-            event.target.playVideo();
-            setTimeout(mashup(), 3000);
-        }
-
-        function onPlayerStateChange(event) {
-            if (event.data != YT.PlayerState.PLAYING) {
-                event.target.playVideo();
+                timeout = (timeout * songTimeoutMultiplier) % maxTimeout + 1;
             }
         }
+
+        var video = document.getElementById("player");
+        video.style.position = "fixed";
+        video.style.top = "0";
+        video.style.left = "0";
+        video.style.width = "100%";
+        video.style.height = "100%";
+        var videoLength;
+
+        video.addEventListener('loadeddata', function() {
+            videoLength = video.duration;
+        });
+
+        var playButton = document.createElement("button");
+        playButton.style.position = "fixed";
+        playButton.style.top = "50%";
+        playButton.style.left = "50%";
+        playButton.style.width = "200px";
+        playButton.style.height = "50px";
+        playButton.style.fontSize = "20px";
+        playButton.style.transform = "translate(-50%, -50%)";
+        playButton.style.zIndex = "1000";
+        playButton.innerHTML = "Enter the mashup";
+        document.body.appendChild(playButton);
+        playButton.addEventListener("click", function() {
+            document.body.removeChild(playButton);
+            mashup();
+        });
+
         function mashup() {
-            var playTime = Math.random() * 5000 + 1000;
+            var now = new Date();
+            var minute = now.getUTCMinutes();
+            var second = now.getUTCSeconds();
 
-            player.seekTo(Math.random() * Math.floor((videoLength - playTime) / 1000), true);
-            setTimeout(mashup, playTime);
+            var result = getSecondOffsetAndTimeout(minute, second);
+            video.currentTime = result.offset;
+            video.play();
+            setTimeout(mashup, result.timeout * 1000);
+        }
+
+        window.addEventListener('resize', resizeVideo);
+        resizeVideo();
+
+        function resizeVideo() {
+            video.height = window.innerHeight;
         }
     </script>
 </body>
+</html>
