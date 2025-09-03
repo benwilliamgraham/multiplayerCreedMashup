@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <title>Multiplayer Creed Mashup</title>
+</head>
+
+<body>
+    <div id="player"></div>
+    <button id="enter" onclick="enterMashup()">Enter the mashup</button>
+
+    <script>
+        var player;
+
+        function enterMashup() {
+            document.getElementById('enter').remove();
+
+            var tag = document.createElement('script');
+            tag.src = "https://www.youtube.com/iframe_api";
+            var firstScriptTag = document.getElementsByTagName('script')[0];
+            firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+        }
+
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', {
+            videoId: 'hwR6teRhmlc',
+            playerVars: {
+                'autoplay': 0,
+                'controls': 0,
+                'disablekb': 1,
+                'fs': 1,
+                'playsinline': 1,
+            },
+            events: {
+                'onReady': onPlayerReady,
+                'onStateChange': onPlayerStateChange
+            }
+            });
+        }
+
+        var videoLength = 0;
+
+        function onPlayerReady(event) {
+            videoLength = event.target.getDuration() * 1000;
+            console.log("Video length: " + videoLength);    
+            event.target.playVideo();
+            setTimeout(mashup(), 3000);
+        }
+
+        function onPlayerStateChange(event) {
+            if (event.data != YT.PlayerState.PLAYING) {
+                event.target.playVideo();
+            }
+        }
+        function mashup() {
+            var playTime = Math.random() * 5000 + 1000;
+
+            player.seekTo(Math.random() * Math.floor((videoLength - playTime) / 1000), true);
+            setTimeout(mashup, playTime);
+        }
+    </script>
+</body>
